@@ -52,7 +52,7 @@ class State:
 
     @classmethod
     @contextmanager
-    def get(cls, env: BuildEnvironment) -> Generator[State, None, None]:
+    def get(cls, env: BuildEnvironment) -> Generator[State]:
         """Get the State object for the given environment."""
         state = cls.read(env)
         try:
