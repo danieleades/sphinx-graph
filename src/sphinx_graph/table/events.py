@@ -1,7 +1,5 @@
 """Lifecycle events specific to the vertex-table directive."""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from docutils import nodes

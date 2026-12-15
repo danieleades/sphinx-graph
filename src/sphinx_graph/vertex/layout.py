@@ -1,7 +1,5 @@
 """Tools and methods for formatting vertex nodes into docutils nodes."""
 
-from __future__ import annotations
-
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
