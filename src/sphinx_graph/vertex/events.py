@@ -1,8 +1,11 @@
 """Lifecycle events specific to the Vertex node."""
 
-from typing import TYPE_CHECKING
+lazy from collections.abc import Iterable, Mapping
 
 from docutils import nodes
+lazy from sphinx.application import Sphinx
+lazy from sphinx.builders import Builder
+lazy from sphinx.environment import BuildEnvironment
 
 from sphinx_graph.vertex import layout
 from sphinx_graph.vertex.info import Info, InfoParsed
@@ -11,13 +14,6 @@ from sphinx_graph.vertex.state import State, build_and_check_graph
 from sphinx_graph.vertex.state import merge as state_merge
 from sphinx_graph.vertex.state import purge as state_purge
 from sphinx_graph.vertex.state import purge_outdated as state_purge_outdated
-
-if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping
-
-    from sphinx.application import Sphinx
-    from sphinx.builders import Builder
-    from sphinx.environment import BuildEnvironment
 
 
 def vertex_reference(

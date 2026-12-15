@@ -2,21 +2,16 @@
 
 from contextlib import contextmanager
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+lazy from collections.abc import Collection, Generator
+lazy from uuid import UUID
 
 from sphinx.util import logging
+lazy from sphinx.application import Sphinx
+lazy from sphinx.environment import BuildEnvironment
 
 from sphinx_graph.vertex.state import DuplicateIdError
-
-if TYPE_CHECKING:
-    from collections.abc import Collection, Generator
-    from uuid import UUID
-
-    from sphinx.application import Sphinx
-    from sphinx.environment import BuildEnvironment
-
-    from sphinx_graph import table
-    from sphinx_graph.table.info import Info
+lazy from sphinx_graph import table
+lazy from sphinx_graph.table.info import Info
 
 logger = logging.getLogger(__name__)
 

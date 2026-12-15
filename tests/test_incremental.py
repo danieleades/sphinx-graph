@@ -1,20 +1,17 @@
 """Tests for incremental and parallel builds."""
 
-from typing import TYPE_CHECKING
+lazy from collections.abc import Callable
+lazy from pathlib import Path
 
 import pytest
+lazy from sphinx.testing.util import SphinxTestApp
 
 from sphinx_graph import vertex
 from sphinx_graph.table.state import State as TableState
 from sphinx_graph.vertex.state import DuplicateIdError
 
-if TYPE_CHECKING:
-    from collections.abc import Callable
-    from pathlib import Path
+type Build = Callable[..., SphinxTestApp]
 
-    from sphinx.testing.util import SphinxTestApp
-
-    Build = Callable[..., SphinxTestApp]
 
 TABLE = ".. vertex-table::\n"
 

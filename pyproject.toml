@@ -5,7 +5,7 @@ description = "'Sphinx-Graph' is a plain-text, VCS-friendly, requirements manage
 authors = [{ name = "Daniel Eades", email = "danieleades@hotmail.com" }]
 license = { text = "MIT" }
 readme = "README.md"
-requires-python = ">=3.14"
+requires-python = ">=3.15"
 keywords = ["sphinx, requirements", "documentation", "plain-text"]
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -13,7 +13,6 @@ classifiers = [
     "Topic :: Documentation",
     "Topic :: Documentation :: Sphinx",
     "Topic :: Utilities",
-    "Programming Language :: Python :: 3.14",
     "Programming Language :: Python :: 3.15",
     "Framework :: Sphinx :: Extension",
     "Intended Audience :: Developers",
@@ -122,9 +121,6 @@ lint.pydocstyle.convention = "google"
     "S101", # use of 'assert' detected
 ]
 "docs/conf.py" = ["A001", "D100"]
-
-[tool.coverage.report]
-exclude_also = ["if TYPE_CHECKING:"]
 
 [build-system]
 requires = ["hatchling"]

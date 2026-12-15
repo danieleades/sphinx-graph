@@ -1,12 +1,9 @@
 """Custom configuration for Sphinx Graph."""
 
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING
 
 from sphinx_graph.vertex import Config as VertexConfig
-
-if TYPE_CHECKING:
-    from sphinx_graph.vertex.query import Query
+lazy from sphinx_graph.vertex.query import Query
 
 
 @dataclass

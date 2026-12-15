@@ -2,26 +2,22 @@
 
 import base64
 import hashlib
-from typing import TYPE_CHECKING, ClassVar
+from typing import ClassVar
+lazy from collections.abc import Sequence
 
 from docutils import nodes
 from sphinx.errors import SphinxError
 from sphinx.util import logging
 from sphinx.util.docutils import SphinxDirective
 from sphinx.util.nodes import nested_parse_with_titles
+lazy from sphinx.util.typing import OptionSpec
 
 from sphinx_graph import parse
 from sphinx_graph.vertex import state
 from sphinx_graph.vertex.config import Config as VertexConfig
 from sphinx_graph.vertex.info import Info
 from sphinx_graph.vertex.node import VertexNode
-
-if TYPE_CHECKING:
-    from collections.abc import Sequence
-
-    from sphinx.util.typing import OptionSpec
-
-    from sphinx_graph.config import Config
+lazy from sphinx_graph.config import Config
 
 logger = logging.getLogger(__name__)
 

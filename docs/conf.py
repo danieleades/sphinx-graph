@@ -66,8 +66,6 @@ nitpick_ignore = {
         "rustworkx.PyDiGraph",
     ),
     ("py:class", "sphinx.application.Sphinx"),
-    # deferred annotations (python>=3.14) render this unqualified
-    ("py:class", "Sphinx"),
     ("py:class", "re.Pattern"),
     ("py:class", "sphinx_graph._setup.ExtensionMetadata"),
 }

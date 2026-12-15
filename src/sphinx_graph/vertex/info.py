@@ -1,14 +1,11 @@
 """Dataclass objects will store information about a Vertex directive."""
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+lazy from collections.abc import Iterable
 
-if TYPE_CHECKING:
-    from collections.abc import Iterable
+lazy from docutils import nodes
 
-    from docutils import nodes
-
-    from sphinx_graph.vertex.config import Config
+lazy from sphinx_graph.vertex.config import Config
 
 
 @dataclass
