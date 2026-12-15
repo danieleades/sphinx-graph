@@ -1,7 +1,5 @@
 """Shared state for the sphinx-graph extension."""
 
-from __future__ import annotations
-
 from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import TYPE_CHECKING

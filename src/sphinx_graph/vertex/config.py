@@ -1,12 +1,9 @@
 """Vertex-specific configuration."""
 
-from __future__ import annotations
-
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
 
-if TYPE_CHECKING:
-    from re import Pattern
+# Imported at runtime so autodoc renders the annotation as ``re.Pattern``.
+from re import Pattern  # ruff: ignore[typing-only-standard-library-import]
 
 
 @dataclass

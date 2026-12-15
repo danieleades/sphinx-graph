@@ -1,7 +1,5 @@
 """Utility methods for SphinxGraph."""
 
-from __future__ import annotations
-
 
 def unwrap[T](option: T | None) -> T:
     """Unwrap an optional value.
