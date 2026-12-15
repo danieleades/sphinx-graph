@@ -17,16 +17,6 @@
     enabled: true,
   },
   osvVulnerabilityAlerts: true,
-  packageRules: [
-    {
-      matchUpdateTypes: [
-        'security',
-      ],
-      schedule: [
-        'at any time',
-      ],
-    },
-  ],
   lockFileMaintenance: {
     enabled: true,
     schedule: [
