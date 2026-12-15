@@ -21,7 +21,7 @@ from sphinx_graph import parse
 )
 def test_parse_boolean(
     value: str | None,
-    expected: bool,  # noqa: FBT001
+    expected: bool,  # ruff: ignore[boolean-annotated-positional-parameter]
     expectation: AbstractContextManager[None],
 ) -> None:
     with expectation:
