@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import TYPE_CHECKING, TypeVar
+from typing import TYPE_CHECKING
 
 from docutils import nodes
 from sphinx.util import logging
@@ -27,9 +27,6 @@ __all__ = [
 ]
 
 DEFAULT = "subtle"
-
-
-T = TypeVar("T")
 
 
 @dataclass
@@ -112,7 +109,7 @@ def subtle(helper: FormatHelper) -> nodes.Node:
     return paragraph
 
 
-Formatter = Callable[[FormatHelper], nodes.Node]
+type Formatter = Callable[[FormatHelper], nodes.Node]
 
 
 LAYOUTS: Mapping[str, Formatter] = MappingProxyType(
