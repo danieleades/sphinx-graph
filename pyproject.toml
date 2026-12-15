@@ -23,7 +23,7 @@ classifiers = [
 ]
 
 dependencies = [
-    "rustworkx~=0.17.1",
+    "rustworkx~=0.18.1",
     "sphinx>=7,<10",
     "toml~=0.10.2",
 ]
