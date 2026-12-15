@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
+from types import MappingProxyType
 
 from sphinx_graph.vertex.state import State
 
@@ -14,9 +15,11 @@ def noop(state: State) -> Iterable[str]:
     return state.vertices.keys()
 
 
-QUERIES: dict[str, Query] = {
-    "noop": noop,
-}
+QUERIES: Mapping[str, Query] = MappingProxyType(
+    {
+        "noop": noop,
+    },
+)
 
 
 DEFAULT_QUERY = "noop"
