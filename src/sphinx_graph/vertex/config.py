@@ -1,9 +1,7 @@
 """Vertex-specific configuration."""
 
 from dataclasses import dataclass
-
-# Imported at runtime so autodoc renders the annotation as ``re.Pattern``.
-from re import Pattern  # ruff: ignore[typing-only-standard-library-import]
+lazy from re import Pattern
 
 
 @dataclass

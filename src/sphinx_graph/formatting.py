@@ -1,11 +1,8 @@
 """Helper functions for formating vertices into docutils nodes."""
 
-from typing import TYPE_CHECKING
+lazy from collections.abc import Iterable
 
 from docutils import nodes
-
-if TYPE_CHECKING:
-    from collections.abc import Iterable
 
 __all__ = [
     "comma_separated_list",

@@ -2,21 +2,18 @@
 
 import tomllib
 import uuid
-from typing import TYPE_CHECKING, ClassVar
+from typing import ClassVar
+lazy from collections.abc import Sequence
 
 from sphinx.util import logging
 from sphinx.util.docutils import SphinxDirective
+lazy from docutils import nodes
+lazy from sphinx.util.typing import OptionSpec
 
 from sphinx_graph import parse
 from sphinx_graph.table.info import Info
 from sphinx_graph.table.node import TableNode
 from sphinx_graph.table.state import State
-
-if TYPE_CHECKING:
-    from collections.abc import Sequence
-
-    from docutils import nodes
-    from sphinx.util.typing import OptionSpec
 
 logger = logging.getLogger(__name__)
 
