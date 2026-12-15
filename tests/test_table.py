@@ -6,6 +6,7 @@ from sphinx.errors import ConfigError
 
 from sphinx_graph.table.info import Info
 from sphinx_graph.table.state import State
+from sphinx_graph.vertex.query import QUERIES
 from sphinx_graph.vertex.state import DuplicateIdError
 
 
@@ -17,6 +18,15 @@ def test_it_builds(app: Sphinx) -> None:
 @pytest.mark.sphinx(testroot="table-query", warningiserror=True)
 def test_query_builds(app: Sphinx) -> None:
     app.build()
+
+
+@pytest.mark.sphinx(testroot="table-query", warningiserror=True)
+def test_query_config_does_not_mutate_builtin_queries(app: Sphinx) -> None:
+    # regression test: user-configured queries must not leak into the global
+    # registry, where they would persist across Sphinx projects in one process.
+    app.build()
+
+    assert QUERIES.keys() == {"noop"}
 
 
 @pytest.mark.sphinx(testroot="table-query-unknown", warningiserror=True)
