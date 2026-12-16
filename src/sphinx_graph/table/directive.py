@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
+import tomllib
 import uuid
 from typing import TYPE_CHECKING, ClassVar
 
-import toml
 from sphinx.util import logging
 from sphinx.util.docutils import SphinxDirective
 
@@ -41,7 +41,7 @@ class Directive(SphinxDirective):
         uid = uuid.uuid4()
         node = TableNode(graph_uid=uid)
 
-        toml.loads("\n".join(self.content))
+        args = tomllib.loads("\n".join(self.content))
 
         with State.get(self.env) as state:
             state.insert(
@@ -49,7 +49,7 @@ class Directive(SphinxDirective):
                 Info(
                     docname=self.env.docname,
                     query=self.options.get("query"),
-                    args=toml.loads("\n".join(self.content)),
+                    args=args,
                 ),
             )
 
