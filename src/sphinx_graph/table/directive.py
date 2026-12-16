@@ -1,7 +1,5 @@
 """Sphinx Directive for Vertex objects."""
 
-from __future__ import annotations
-
 import tomllib
 import uuid
 from typing import TYPE_CHECKING, ClassVar
