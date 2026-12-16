@@ -1,19 +1,14 @@
 """Tools and methods for formatting vertex nodes into docutils nodes."""
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from dataclasses import dataclass
-from types import MappingProxyType
-from typing import TYPE_CHECKING
+lazy from collections.abc import Iterable
 
 from docutils import nodes
 from sphinx.util import logging
 
 from sphinx_graph.formatting import comma_separated_list
-
-if TYPE_CHECKING:
-    from collections.abc import Iterable
-
-    from sphinx_graph.vertex.info import InfoParsed
+lazy from sphinx_graph.vertex.info import InfoParsed
 
 logger = logging.getLogger(__name__)
 
@@ -110,11 +105,9 @@ def subtle(helper: FormatHelper) -> nodes.Node:
 type Formatter = Callable[[FormatHelper], nodes.Node]
 
 
-LAYOUTS: Mapping[str, Formatter] = MappingProxyType(
-    {
-        "transparent": transparent,
-        "subtle": subtle,
-    },
+LAYOUTS: frozendict[str, Formatter] = frozendict(
+    transparent=transparent,
+    subtle=subtle,
 )
 
 

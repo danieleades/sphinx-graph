@@ -1,12 +1,11 @@
 """Sphinx extension setup."""
 
-from typing import TYPE_CHECKING, TypedDict
+from typing import TypedDict
+
+lazy from sphinx.application import Sphinx
 
 from . import table, vertex
 from .config import Config
-
-if TYPE_CHECKING:
-    from sphinx.application import Sphinx
 
 
 class ExtensionMetadata(TypedDict):
