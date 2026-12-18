@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.5](https://github.com/danieleades/sphinx-graph/compare/v0.3.4...v0.3.5) (2026-12-18)
+
+
+### Bug Fixes
+
+* **ci:** remove invalid renovate packageRule ([#358](https://github.com/danieleades/sphinx-graph/issues/358)) ([bb24165](https://github.com/danieleades/sphinx-graph/commit/bb24165dca1e7a5979d4846732197e39c17ac9c4))
+* **deps:** update dependency rustworkx to ~=0.18.1 ([#377](https://github.com/danieleades/sphinx-graph/issues/377)) ([76e4f2a](https://github.com/danieleades/sphinx-graph/commit/76e4f2aed4b1bf353063d0605fd9df7f630cd72d))
+* don't mutate the built-in queries registry ([#371](https://github.com/danieleades/sphinx-graph/issues/371)) ([ea1baf9](https://github.com/danieleades/sphinx-graph/commit/ea1baf9ba5ca074c2c0fa1ef0ac3d2ab90212a10))
+
 ## [0.3.4](https://github.com/danieleades/sphinx-graph/compare/v0.3.3...v0.3.4) (2026-04-09)
 
 
