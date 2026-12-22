@@ -11,9 +11,10 @@ from sphinx.util import logging
 from sphinx_graph.vertex.state import DuplicateIdError
 
 if TYPE_CHECKING:
-    from collections.abc import Generator
+    from collections.abc import Collection, Generator
     from uuid import UUID
 
+    from sphinx.application import Sphinx
     from sphinx.environment import BuildEnvironment
 
     from sphinx_graph import table
@@ -58,3 +59,24 @@ class State:
             yield state
         finally:
             env.graph_tables = state.tables  # type: ignore[attr-defined]
+
+
+def purge(_app: Sphinx, env: BuildEnvironment, docname: str) -> None:
+    """Clear out all stale tables from the given document."""
+    with State.get(env) as state:
+        stale = [uid for uid, info in state.tables.items() if info.docname == docname]
+        for uid in stale:
+            del state.tables[uid]
+
+
+def merge(
+    _app: Sphinx,
+    env: BuildEnvironment,
+    docnames: Collection[str],
+    other: BuildEnvironment,
+) -> None:
+    """Merge the tables read by a worker during parallel builds."""
+    with State.get(env) as state:
+        for uid, info in State.read(other).tables.items():
+            if info.docname in docnames:
+                state.insert(uid, info)
