@@ -3,6 +3,7 @@ import re
 import pytest
 from sphinx.application import Sphinx
 from sphinx.errors import SphinxError
+from sphinx.testing.util import SphinxTestApp
 
 from sphinx_graph import vertex
 
@@ -60,6 +61,16 @@ def test_regex(app: Sphinx) -> None:
         ),
     ):
         app.build()
+
+
+@pytest.mark.sphinx(testroot="unknown-type", freshenv=True)
+def test_unknown_type(app: SphinxTestApp) -> None:
+    msg = "vertex '02' has unknown type 'nope' (configured types: 'usr', 'sys')"
+    with pytest.raises(SphinxError, match=f"^{re.escape(msg)}$"):
+        app.build()
+
+    [error] = [line for line in app.warning.getvalue().splitlines() if msg in line]
+    assert "index.rst:6: " in error
 
 
 @pytest.mark.sphinx(testroot="tags", warningiserror=True)
