@@ -30,7 +30,8 @@ class ExtensionMetadata(TypedDict):
 
 def _add_latex_preamble(_app: Sphinx, config: SphinxConfig) -> None:
     existing = config.latex_elements.get("preamble", "")
-    config.latex_elements["preamble"] = existing + _LATEX_PREAMBLE
+    # start on a new line, in case the user's preamble ends in a comment
+    config.latex_elements["preamble"] = f"{existing}\n{_LATEX_PREAMBLE}"
 
 
 def _register_static_path(app: Sphinx) -> None:

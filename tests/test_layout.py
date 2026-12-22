@@ -58,6 +58,8 @@ def test_subtle_layout_html(app: Sphinx) -> None:
 
     assert 'class="sphinx-graph-subtle"' in output
     assert "<sub>" not in output
+    assert "_static/sphinx-graph.css" in output
+    assert (Path(app.outdir) / "_static" / "sphinx-graph.css").is_file()
 
 
 @pytest.mark.sphinx(testroot="vertex", buildername="latex", warningiserror=True)
@@ -75,3 +77,20 @@ def test_subtle_layout_latex(app: Sphinx) -> None:
         in output
     )
     assert r"{\small #1}" in output
+    # subscripts are set in an unbreakable box, so long lists would overflow the page
+    assert "subscript" not in output
+
+
+@pytest.mark.sphinx(
+    testroot="vertex",
+    buildername="latex",
+    confoverrides={"latex_elements": {"preamble": "% user comment"}},
+)
+def test_latex_preamble_follows_user_preamble(app: Sphinx) -> None:
+    """A user preamble ending in a comment doesn't swallow the macro definition."""
+    app.build()
+
+    output = next(Path(app.outdir).glob("*.tex")).read_text()
+
+    assert "% user comment\n" in output
+    assert "\n\\expandafter\\providecommand\\csname DUrolesphinx-graph-subtle" in output
