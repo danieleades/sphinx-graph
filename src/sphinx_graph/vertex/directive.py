@@ -63,19 +63,11 @@ class Directive(SphinxDirective):
                 f"vertex '{uid}' doesn't satisfy the configured regex"
                 f" ('{vertex_config.regex.pattern}')"
             )
-            logger.error(
-                msg,
-                location=(self.env.docname, self.lineno),
-            )
-            raise SphinxError(msg)
+            raise self._error(msg)
 
         if vertex_config.require_parent and len(parents) < 1:
             msg = f"vertex '{uid}' is required to have at least one parent but has none"
-            logger.error(
-                msg,
-                location=(self.env.docname, self.lineno),
-            )
-            raise SphinxError(msg)
+            raise self._error(msg)
 
         state.insert_vertex(
             self.env,
@@ -93,9 +85,14 @@ class Directive(SphinxDirective):
 
         return [targetnode, content_node]
 
+    def _error(self, msg: str) -> SphinxError:
+        """Log an error at this directive's location, and return it to be raised."""
+        logger.error(msg, location=(self.env.docname, self.lineno))
+        return SphinxError(msg)
+
     def _default_config(self) -> VertexConfig:
         """The global default vertex configuration."""
-        config: Config = self.env.app.config.graph_config
+        config: Config = self.config.graph_config
         return config.vertex_config
 
     def _directive_config(self) -> VertexConfig:
@@ -114,7 +111,7 @@ class Directive(SphinxDirective):
         Raises:
             SphinxError: If the type isn't configured.
         """
-        config: Config = self.env.app.config.graph_config
+        config: Config = self.config.graph_config
         vertex_type = self.options.get("type")
         if not vertex_type:
             return VertexConfig()
@@ -124,11 +121,7 @@ class Directive(SphinxDirective):
                 f"vertex '{self.arguments[0]}' has unknown type '{vertex_type}'"
                 f" (configured types: {configured})"
             )
-            logger.error(
-                msg,
-                location=(self.env.docname, self.lineno),
-            )
-            raise SphinxError(msg)
+            raise self._error(msg)
         return config.types[vertex_type]
 
     def vertex_config(self) -> VertexConfig:
