@@ -7,7 +7,7 @@ from types import MappingProxyType
 
 from sphinx_graph.vertex.state import State
 
-Query = Callable[[State], Iterable[str]]
+type Query = Callable[[State], Iterable[str]]
 
 
 def noop(state: State) -> Iterable[str]:

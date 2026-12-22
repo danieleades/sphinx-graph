@@ -2,21 +2,19 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, TypeVar
+from typing import TYPE_CHECKING
 
 from docutils import nodes
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-T = TypeVar("T")
-
 __all__ = [
     "comma_separated_list",
 ]
 
 
-def intersperse(iterable: Iterable[T], delimiter: T) -> Iterable[T]:
+def intersperse[T](iterable: Iterable[T], delimiter: T) -> Iterable[T]:
     """Intersperse objects in an iterator with another value of the same type."""
     for i, item in enumerate(iterable):
         if i != 0:
