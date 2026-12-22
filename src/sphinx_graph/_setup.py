@@ -1,13 +1,14 @@
 """Sphinx extension setup."""
 
 from pathlib import Path
-from typing import TypedDict
-
-from sphinx.application import Sphinx
-from sphinx.config import Config as SphinxConfig
+from typing import TYPE_CHECKING, TypedDict
 
 from . import table, vertex
 from .config import Config
+
+if TYPE_CHECKING:
+    from sphinx.application import Sphinx
+    from sphinx.config import Config as SphinxConfig
 
 _STATIC_DIR = Path(__file__).parent / "static"
 _CSS_FILENAME = "sphinx-graph.css"
