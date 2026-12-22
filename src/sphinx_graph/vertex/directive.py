@@ -69,16 +69,14 @@ class Directive(SphinxDirective):
             msg = f"vertex '{uid}' is required to have at least one parent but has none"
             raise self._error(msg)
 
-        GraphDomain.get(self.env).insert_vertex(
-            uid,
-            Info(
-                docname=self.env.docname,
-                config=vertex_config,
-                parents=parents,
-                fingerprint=fingerprint,
-                tags=self.options.get("tags", []),
-            ),
+        info = Info(
+            docname=self.env.docname,
+            config=vertex_config,
+            parents=parents,
+            fingerprint=fingerprint,
+            tags=self.options.get("tags", []),
         )
+        GraphDomain.get(self.env).graph_data.vertices.append((uid, info))
 
         targetnode = nodes.target("", "", ids=[uid])
 

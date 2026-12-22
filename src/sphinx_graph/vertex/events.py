@@ -9,7 +9,7 @@ from docutils import nodes
 from sphinx_graph.vertex import layout
 from sphinx_graph.vertex.info import Info, InfoParsed
 from sphinx_graph.vertex.node import VertexNode
-from sphinx_graph.vertex.state import GraphDomain, State
+from sphinx_graph.vertex.state import GraphDomain, State, build_and_check_graph
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
@@ -70,24 +70,15 @@ def displayed_links(state: State) -> dict[str, list[tuple[str, str]]]:
     }
 
 
-def clear_outdated(_app: Sphinx, env: BuildEnvironment, docnames: list[str]) -> None:
-    """Clear out the documents which are about to be read.
-
-    Serial builds otherwise clear each document immediately before reading it, so a
-    vertex which moved between two documents could clash with its own stale entry.
-    """
-    GraphDomain.get(env).clear_docs(set(docnames))
-
-
 def update_graph(_app: Sphinx, env: BuildEnvironment) -> list[str]:
     """Build and check the graph, once all documents have been read.
 
     Returns:
         the documents to rewrite because the links or tables they display have changed
     """
-    domain = GraphDomain.get(env)
-    old = domain.graph_data.state
-    new = domain.update_state()
+    data = GraphDomain.get(env).graph_data
+    old = data.state
+    new = data.state = build_and_check_graph(data.vertices)
 
     old_links = displayed_links(old)
     outdated = {
@@ -98,7 +89,7 @@ def update_graph(_app: Sphinx, env: BuildEnvironment) -> list[str]:
     # a query may use any information about any vertex (including their order), so any
     # change affects every table
     if list(new.vertices.items()) != list(old.vertices.items()):
-        outdated |= domain.graph_data.table_docs
+        outdated |= data.table_docs
     return sorted(outdated)
 
 
@@ -130,6 +121,5 @@ def process(app: Sphinx, doctree: nodes.document, _fromdocname: str) -> None:
 
 def register(app: Sphinx) -> None:
     """Register the vertex directive lifecycle events."""
-    app.connect("env-before-read-docs", clear_outdated)
     app.connect("env-updated", update_graph)
     app.connect("doctree-resolved", process)

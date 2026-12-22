@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import Any
 
 
-@dataclass
+@dataclass(frozen=True)
 class Info:
     """A dataclass which captures the information needed to construct a vertex-table.
 

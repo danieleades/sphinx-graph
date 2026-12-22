@@ -32,10 +32,6 @@ class DuplicateIdError(DocumentError):
     category = "Document Error"
 
 
-def _duplicate_id_error(uid: str) -> DuplicateIdError:
-    return DuplicateIdError(f"Vertex {uid} already exists.")
-
-
 class State:
     """State object for Sphinx Graph vertices."""
 
@@ -130,19 +126,24 @@ class NodeIds(Mapping[str, int]):
         return len(self._vertices)
 
 
-def build_and_check_graph(vertices: Mapping[str, Info]) -> State:
+def build_and_check_graph(vertices: Iterable[tuple[str, Info]]) -> State:
     """Build the graph from the collected vertices.
 
     Also checks the graph for consistency.
+
+    Raises:
+        DuplicateIdError: If more than one vertex has the same ID.
     """
     graph: rx.PyDiGraph[str, str | None] = rx.PyDiGraph()
 
     # sort by document, so that the order doesn't depend on which documents were re-read
     # (or on which parallel worker finished first)
-    nodes = {
-        uid: (graph.add_node(uid), info)
-        for uid, info in sorted(vertices.items(), key=lambda item: item[1].docname)
-    }
+    nodes: dict[str, tuple[int, Info]] = {}
+    for uid, info in sorted(vertices, key=lambda item: item[1].docname):
+        if uid in nodes:
+            msg = f"Vertex {uid} already exists."
+            raise DuplicateIdError(msg)
+        nodes[uid] = (graph.add_node(uid), info)
     build_graph_edges(nodes, graph)
 
     return State(nodes, graph)
@@ -200,13 +201,15 @@ class GraphData:
     """The data which is saved between builds.
 
     Args:
-        vertices: The vertices collected from each document, keyed by UID
+        vertices: The UID and details of each vertex, as collected from the documents.
+            UIDs aren't checked for duplicates until the graph is built, since documents
+            may be read in any order, or in parallel
         state: The graph, as built from the vertices once all documents were read
         table_docs: The names of the documents which contain a vertex table
     """
 
-    vertices: dict[str, Info] = field(default_factory=dict)
-    state: State = field(default_factory=lambda: build_and_check_graph({}))
+    vertices: list[tuple[str, Info]] = field(default_factory=list)
+    state: State = field(default_factory=lambda: build_and_check_graph([]))
     table_docs: set[str] = field(default_factory=set)
 
 
@@ -221,9 +224,6 @@ class GraphDomain(Domain):
     label = "Graph"
     initial_data: ClassVar[dict[str, Any]] = {"graph": GraphData()}
 
-    # a vertex UID which was read by more than one parallel worker, if any
-    _duplicate_uid: str | None = None
-
     @classmethod
     def get(cls, env: BuildEnvironment) -> GraphDomain:
         """Get the domain for the given environment."""
@@ -235,29 +235,13 @@ class GraphDomain(Domain):
         graph_data: GraphData = self.data["graph"]
         return graph_data
 
-    def insert_vertex(self, uid: str, info: Info) -> None:
-        """Insert a vertex.
-
-        Raises:
-            DuplicateIdError: If a vertex with the same ID already exists.
-        """
-        if uid in self.graph_data.vertices:
-            raise _duplicate_id_error(uid)
-        self.graph_data.vertices[uid] = info
-
-    def clear_docs(self, docnames: AbstractSet[str]) -> None:
-        """Remove everything which was read from the given documents."""
-        data = self.graph_data
-        data.vertices = {
-            uid: info
-            for uid, info in data.vertices.items()
-            if info.docname not in docnames
-        }
-        data.table_docs -= docnames
-
     def clear_doc(self, docname: str) -> None:
         """Remove everything which was read from the given document."""
-        self.clear_docs({docname})
+        data = self.graph_data
+        data.vertices = [
+            (uid, info) for uid, info in data.vertices if info.docname != docname
+        ]
+        data.table_docs.discard(docname)
 
     def merge_domaindata(
         self, docnames: AbstractSet[str], otherdata: dict[str, Any]
@@ -269,23 +253,7 @@ class GraphDomain(Domain):
         """
         data = self.graph_data
         other: GraphData = otherdata["graph"]
-        for uid, info in other.vertices.items():
-            if info.docname not in docnames:
-                continue
-            if uid in data.vertices:
-                # Sphinx masks exceptions raised while merging with a KeyError, so
-                # this is reported by `update_state` instead.
-                self._duplicate_uid = uid
-            data.vertices[uid] = info
+        data.vertices += [
+            (uid, info) for uid, info in other.vertices if info.docname in docnames
+        ]
         data.table_docs |= other.table_docs & docnames
-
-    def update_state(self) -> State:
-        """Build and check the graph, once all documents have been read.
-
-        Raises:
-            DuplicateIdError: If parallel workers read vertices with the same ID.
-        """
-        if self._duplicate_uid is not None:
-            raise _duplicate_id_error(self._duplicate_uid)
-        self.graph_data.state = build_and_check_graph(self.graph_data.vertices)
-        return self.graph_data.state

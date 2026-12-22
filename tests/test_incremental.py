@@ -173,6 +173,27 @@ def test_duplicate_ids_in_different_pages(build: Build, parallel: int) -> None:
         build(pages | {"d5": vertex_rst("V0")}, parallel=parallel)
 
 
+@pytest.mark.parametrize("parallel", [0, 2])
+def test_duplicate_id_can_be_fixed(build: Build, parallel: int) -> None:
+    uids = [f"V{i}" for i in range(6)]
+    app = build(
+        {f"d{i}": vertex_rst(uid) for i, uid in enumerate(uids)}, parallel=parallel
+    )
+
+    def rebuild(uids: list[str]) -> None:
+        # use the same app, so that nothing is reset between builds, and change every
+        # page, so that the first and last are read by different workers
+        for i, uid in enumerate(uids):
+            (app.srcdir / f"d{i}.rst").write_text(vertex_rst(uid, text="edited"))
+        app.build()
+
+    with pytest.raises(DuplicateIdError, match=r"^Vertex V0 already exists\.$"):
+        rebuild([*uids[:-1], "V0"])
+
+    rebuild(uids)
+    assert list(vertex.State.read(app.env).vertices) == uids
+
+
 def test_parallel_incremental_rebuild(build: Build) -> None:
     pages: dict[str, str | None] = {
         f"d{i}": vertex_rst(f"V{i}") + TABLE for i in range(8)
