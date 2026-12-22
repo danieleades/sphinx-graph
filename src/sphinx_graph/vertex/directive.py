@@ -110,12 +110,26 @@ class Directive(SphinxDirective):
         """The configuration set for this 'type' of vertex.
 
         Returns a default configuration if not set
+
+        Raises:
+            SphinxError: If the type isn't configured.
         """
         config: Config = self.env.app.config.graph_config
         vertex_type = self.options.get("type")
-        if vertex_type:
-            return config.types[vertex_type]
-        return VertexConfig()
+        if not vertex_type:
+            return VertexConfig()
+        if vertex_type not in config.types:
+            configured = ", ".join(f"'{name}'" for name in config.types) or "none"
+            msg = (
+                f"vertex '{self.arguments[0]}' has unknown type '{vertex_type}'"
+                f" (configured types: {configured})"
+            )
+            logger.error(
+                msg,
+                location=(self.env.docname, self.lineno),
+            )
+            raise SphinxError(msg)
+        return config.types[vertex_type]
 
     def vertex_config(self) -> VertexConfig:
         """The vertex configuration found by combining configuration sources.

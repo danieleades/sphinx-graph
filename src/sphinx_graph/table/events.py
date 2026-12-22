@@ -81,14 +81,17 @@ def build_table(
             are represented using an empty cell.
     """
     table = nodes.table()
-    tgroup = nodes.tgroup()
+    tgroup = nodes.tgroup(cols=len(headers))
     thead = nodes.thead()
     thead_row = nodes.row()
     thead += thead_row
     tbody = nodes.tbody()
 
+    # equal column widths, following the docutils convention of summing to ~100. The
+    # text and texinfo writers use these as character counts.
+    colwidth = 100 // len(headers)
     for header in headers:
-        colspec = nodes.colspec(colwidth=1)
+        colspec = nodes.colspec(colwidth=colwidth)
         tgroup += colspec
         entry = nodes.entry()
         entry += nodes.paragraph(text=header)

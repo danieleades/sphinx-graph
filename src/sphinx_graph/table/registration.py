@@ -29,6 +29,8 @@ def register(app: Sphinx) -> None:
         html=(visit_node, depart_node),
         latex=(visit_node, depart_node),
         text=(visit_node, depart_node),
+        man=(visit_node, depart_node),
+        texinfo=(visit_node, depart_node),
     )
 
     app.add_directive("vertex-table", Directive)
