@@ -11,6 +11,8 @@ from sphinx_graph import vertex
 from sphinx_graph.formatting import comma_separated_list
 from sphinx_graph.table.node import TableNode
 from sphinx_graph.table.state import State
+from sphinx_graph.table.state import merge as state_merge
+from sphinx_graph.table.state import purge as state_purge
 from sphinx_graph.vertex.events import relative_uris, vertex_reference
 from sphinx_graph.vertex.query import DEFAULT_QUERY, QUERIES
 
@@ -19,6 +21,7 @@ if TYPE_CHECKING:
 
     from sphinx.application import Sphinx
     from sphinx.builders import Builder
+    from sphinx.environment import BuildEnvironment
 
 __all__ = [
     "register",
@@ -49,6 +52,19 @@ def relatives(
         for uids in [info.parents.keys(), state.children(uid)]
     ]
     return (parents, children)
+
+
+def update_tables(_app: Sphinx, env: BuildEnvironment) -> list[str]:
+    """Find the documents to rewrite because the vertices have changed.
+
+    A query may use any information about any vertex, so any change to the vertices
+    affects every document which contains a table.
+    """
+    vertices = list(vertex.State.read(env).vertices.items())
+    if vertices == getattr(env, "graph_tables_vertices", []):
+        return []
+    env.graph_tables_vertices = vertices  # type: ignore[attr-defined]
+    return sorted({info.docname for info in State.read(env).tables.values()})
 
 
 def process(app: Sphinx, doctree: nodes.document, _fromdocname: str) -> None:
@@ -147,4 +163,8 @@ def build_vertex_table(
 
 def register(app: Sphinx) -> None:
     """Register the vertex-table lifecycle events."""
+    app.connect("env-purge-doc", state_purge)
+    app.connect("env-merge-info", state_merge)
+    # must run after the graph is updated, which happens at the default priority (500)
+    app.connect("env-updated", update_tables, priority=501)
     app.connect("doctree-resolved", process)

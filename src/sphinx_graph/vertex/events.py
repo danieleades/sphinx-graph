@@ -9,15 +9,17 @@ from docutils import nodes
 from sphinx_graph.vertex import layout
 from sphinx_graph.vertex.info import Info, InfoParsed
 from sphinx_graph.vertex.node import VertexNode
-from sphinx_graph.vertex.state import build_and_check_graph
+from sphinx_graph.vertex.state import State, build_and_check_graph
 from sphinx_graph.vertex.state import merge as state_merge
 from sphinx_graph.vertex.state import purge as state_purge
+from sphinx_graph.vertex.state import purge_outdated as state_purge_outdated
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
 
     from sphinx.application import Sphinx
     from sphinx.builders import Builder
+    from sphinx.environment import BuildEnvironment
 
 
 def vertex_reference(
@@ -59,10 +61,37 @@ def relative_uris(
     )
 
 
+def displayed_links(state: State) -> dict[str, list[tuple[str, str]]]:
+    """Map each vertex to the (uid, docname) of each of its parents and children."""
+    vertices = state.vertices
+    return {
+        uid: [
+            (relative, vertices[relative].docname)
+            for relative in [*info.parents, *state.children(uid)]
+        ]
+        for uid, info in vertices.items()
+    }
+
+
+def update_graph(_app: Sphinx, env: BuildEnvironment) -> list[str]:
+    """Build and check the graph, once all documents have been read.
+
+    Returns:
+        the documents to rewrite because the links displayed by their vertices changed
+    """
+    old_links = displayed_links(State.read(env))
+    state = build_and_check_graph(env)
+    return sorted({
+        state.vertices[uid].docname
+        for uid, links in displayed_links(state).items()
+        if links != old_links.get(uid)
+    })
+
+
 def process(app: Sphinx, doctree: nodes.document, _fromdocname: str) -> None:
     """Process Vertex nodes by formatting and adding links to graph neighbours."""
     builder = app.builder
-    state = build_and_check_graph(app.env)
+    state = State.read(app.env)
     for vertex_node in doctree.findall(VertexNode):
         uid = vertex_node["graph_uid"]
         info = state.vertices[uid]
@@ -87,6 +116,8 @@ def process(app: Sphinx, doctree: nodes.document, _fromdocname: str) -> None:
 
 def register(app: Sphinx) -> None:
     """Register the vertex directive lifecycle events."""
+    app.connect("env-before-read-docs", state_purge_outdated)
     app.connect("env-purge-doc", state_purge)
     app.connect("env-merge-info", state_merge)
+    app.connect("env-updated", update_graph)
     app.connect("doctree-resolved", process)

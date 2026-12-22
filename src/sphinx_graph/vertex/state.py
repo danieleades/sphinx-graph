@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Generator, Iterable, Iterator, Mapping
+from collections.abc import Collection, Generator, Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from typing import TYPE_CHECKING
 
@@ -39,49 +39,84 @@ def _vertices_tmp(env: BuildEnvironment) -> Generator[dict[str, Info], None, Non
 
 
 def purge(_app: Sphinx, env: BuildEnvironment, docname: str) -> None:
-    """Clear out all stale vertices.
-
-    All vertices whose docname matches the given one from the graph_all_vertices list
-    will be removed.
+    """Clear out all stale vertices from the given document.
 
     If there are vertices left in the document, they will be added again during parsing.
     """
+    _purge_docs(env, {docname})
+
+
+def purge_outdated(_app: Sphinx, env: BuildEnvironment, docnames: list[str]) -> None:
+    """Clear out all stale vertices from the documents which are about to be read.
+
+    Serial builds otherwise purge each document immediately before reading it, so a
+    vertex which moved between two documents could clash with its own stale entry.
+    """
+    _purge_docs(env, set(docnames))
+
+
+def _purge_docs(env: BuildEnvironment, docnames: set[str]) -> None:
     with _vertices_tmp(env) as vertices:
-        vertices = {  # ruff: ignore[redefined-for-or-with-target]
-            uid: vert for uid, vert in vertices.items() if vert.docname != docname
-        }
+        stale = [uid for uid, info in vertices.items() if info.docname in docnames]
+        for uid in stale:
+            del vertices[uid]
 
 
 def merge(
     _app: Sphinx,
     env: BuildEnvironment,
-    _docnames: list[str],
+    docnames: Collection[str],
     other: BuildEnvironment,
 ) -> None:
-    """Merge the vertices from multiple environments during parallel builds."""
+    """Merge the vertices from multiple environments during parallel builds.
+
+    Only the vertices from 'docnames' (the documents read by the worker) are merged,
+    since the worker also starts out with a copy of the main environment's vertices.
+    """
     with _vertices_tmp(env) as vertices, _vertices_tmp(other) as other_vertices:
-        vertices.update(other_vertices)
+        for uid, info in other_vertices.items():
+            if info.docname not in docnames:
+                continue
+            if uid in vertices:
+                # Sphinx masks exceptions raised while merging with a KeyError, so
+                # this is reported by `build_and_check_graph` instead.
+                env.graph_duplicate_id = uid  # type: ignore[attr-defined]
+            vertices[uid] = info
 
 
 def insert_vertex(env: BuildEnvironment, uid: str, info: Info) -> None:
     """Insert a vertex into the build environment."""
     with _vertices_tmp(env) as vertices:
         if uid in vertices:
-            err_msg = f"Vertex {uid} already exists."
-            raise DuplicateIdError(err_msg)
+            raise _duplicate_id_error(uid)
         vertices[uid] = info
+
+
+def _duplicate_id_error(uid: str) -> DuplicateIdError:
+    return DuplicateIdError(f"Vertex {uid} already exists.")
 
 
 def build_and_check_graph(env: BuildEnvironment) -> State:
     """Build the graph from the collected vertices.
 
     Also checks the graph for consistency.
+
+    Raises:
+        DuplicateIdError: If parallel workers read vertices with the same ID.
     """
-    vertices_tmp: dict[str, Info] = env.graph_vertices_tmp  # type: ignore[attr-defined]
+    duplicate_id: str | None = env.__dict__.pop("graph_duplicate_id", None)
+    if duplicate_id is not None:
+        raise _duplicate_id_error(duplicate_id)
+
     vertices: dict[str, tuple[int, Info]] = {}
     graph: rx.PyDiGraph[str, str | None] = rx.PyDiGraph()
 
-    for uid, info in vertices_tmp.items():
+    # sort by document, so that the order doesn't depend on which documents were re-read
+    # (or on which parallel worker finished first)
+    with _vertices_tmp(env) as vertices_tmp:
+        items = sorted(vertices_tmp.items(), key=lambda item: item[1].docname)
+
+    for uid, info in items:
         node_id = graph.add_node(uid)
         vertices[uid] = node_id, info
 
