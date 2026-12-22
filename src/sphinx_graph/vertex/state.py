@@ -2,17 +2,14 @@
 
 from collections.abc import Collection, Generator, Iterable, Iterator, Mapping
 from contextlib import contextmanager
-from typing import TYPE_CHECKING
 
 import rustworkx as rx
 from sphinx.errors import DocumentError, SphinxError
 from sphinx.util import logging
+lazy from sphinx.application import Sphinx
+lazy from sphinx.environment import BuildEnvironment
 
 from sphinx_graph.vertex.info import Info
-
-if TYPE_CHECKING:
-    from sphinx.application import Sphinx
-    from sphinx.environment import BuildEnvironment
 
 logger = logging.getLogger(__name__)
 

@@ -1,17 +1,13 @@
 """Registration of the vertex node, directive, and events."""
 
-from typing import TYPE_CHECKING
-
 from docutils import nodes
+lazy from sphinx.application import Sphinx
+lazy from sphinx.writers.manpage import ManualPageTranslator
+lazy from sphinx.writers.texinfo import TexinfoTranslator
 
 from . import events
 from .directive import Directive
 from .node import VertexNode
-
-if TYPE_CHECKING:
-    from sphinx.application import Sphinx
-    from sphinx.writers.manpage import ManualPageTranslator
-    from sphinx.writers.texinfo import TexinfoTranslator
 
 
 def visit_node(_self: nodes.GenericNodeVisitor, _node: nodes.Node) -> None:

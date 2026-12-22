@@ -1,10 +1,7 @@
 import re
-from typing import TYPE_CHECKING
 
 import pytest
-
-if TYPE_CHECKING:
-    from sphinx.testing.util import SphinxTestApp
+lazy from sphinx.testing.util import SphinxTestApp
 
 
 @pytest.mark.sphinx("man", testroot="builders", freshenv=True, warningiserror=True)

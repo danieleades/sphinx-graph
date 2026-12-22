@@ -1,14 +1,11 @@
 import re
-from typing import TYPE_CHECKING
 
 import pytest
 from sphinx.errors import SphinxError
+lazy from sphinx.application import Sphinx
+lazy from sphinx.testing.util import SphinxTestApp
 
 from sphinx_graph import vertex
-
-if TYPE_CHECKING:
-    from sphinx.application import Sphinx
-    from sphinx.testing.util import SphinxTestApp
 
 
 @pytest.mark.sphinx(testroot="vertex", warningiserror=True)

@@ -1,9 +1,12 @@
 """Lifecycle events specific to the vertex-table directive."""
 
-from typing import TYPE_CHECKING
+lazy from collections.abc import Iterable
 
 from docutils import nodes
 from sphinx.errors import ConfigError
+lazy from sphinx.application import Sphinx
+lazy from sphinx.builders import Builder
+lazy from sphinx.environment import BuildEnvironment
 
 from sphinx_graph import vertex
 from sphinx_graph.formatting import comma_separated_list
@@ -13,13 +16,6 @@ from sphinx_graph.table.state import merge as state_merge
 from sphinx_graph.table.state import purge as state_purge
 from sphinx_graph.vertex.events import relative_uris, vertex_reference
 from sphinx_graph.vertex.query import DEFAULT_QUERY, QUERIES
-
-if TYPE_CHECKING:
-    from collections.abc import Iterable
-
-    from sphinx.application import Sphinx
-    from sphinx.builders import Builder
-    from sphinx.environment import BuildEnvironment
 
 __all__ = [
     "register",

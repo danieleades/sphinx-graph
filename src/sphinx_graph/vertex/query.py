@@ -1,7 +1,6 @@
 """Queries used to filter and sort vertices for display."""
 
-from collections.abc import Callable, Iterable, Mapping
-from types import MappingProxyType
+from collections.abc import Callable, Iterable
 
 from sphinx_graph.vertex.state import State
 
@@ -13,10 +12,8 @@ def noop(state: State) -> Iterable[str]:
     return state.vertices.keys()
 
 
-QUERIES: Mapping[str, Query] = MappingProxyType(
-    {
-        "noop": noop,
-    },
+QUERIES: frozendict[str, Query] = frozendict(
+    noop=noop,
 )
 
 

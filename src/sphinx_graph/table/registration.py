@@ -1,14 +1,11 @@
 """Registration of the vertex-table node, directive, and lifecycle events."""
 
-from typing import TYPE_CHECKING
+lazy from docutils import nodes
+lazy from sphinx.application import Sphinx
 
 from . import events
 from .directive import Directive
 from .node import TableNode
-
-if TYPE_CHECKING:
-    from docutils import nodes
-    from sphinx.application import Sphinx
 
 
 def visit_node(_self: nodes.GenericNodeVisitor, _node: nodes.Node) -> None:
