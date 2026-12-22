@@ -13,10 +13,10 @@ from sphinx.util.docutils import SphinxDirective
 from sphinx.util.nodes import nested_parse_with_titles
 
 from sphinx_graph import parse
-from sphinx_graph.vertex import state
 from sphinx_graph.vertex.config import Config as VertexConfig
 from sphinx_graph.vertex.info import Info
 from sphinx_graph.vertex.node import VertexNode
+from sphinx_graph.vertex.state import GraphDomain
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -69,8 +69,7 @@ class Directive(SphinxDirective):
             msg = f"vertex '{uid}' is required to have at least one parent but has none"
             raise self._error(msg)
 
-        state.insert_vertex(
-            self.env,
+        GraphDomain.get(self.env).insert_vertex(
             uid,
             Info(
                 docname=self.env.docname,

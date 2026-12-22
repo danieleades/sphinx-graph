@@ -8,6 +8,7 @@ from sphinx.config import Config as SphinxConfig
 
 from . import table, vertex
 from .config import Config
+from .vertex.state import GraphDomain
 
 _STATIC_DIR = Path(__file__).parent / "static"
 _CSS_FILENAME = "sphinx-graph.css"
@@ -46,12 +47,13 @@ def setup(app: Sphinx) -> ExtensionMetadata:
     app.connect("builder-inited", _register_static_path)
     app.connect("config-inited", _add_latex_preamble)
 
+    app.add_domain(GraphDomain)
     vertex.register(app)
     table.register(app)
 
     return {
         "version": "0.1",
-        "env_version": 1,
+        "env_version": 2,
         "parallel_read_safe": True,
         "parallel_write_safe": True,
     }

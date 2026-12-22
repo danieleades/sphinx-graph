@@ -7,8 +7,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from sphinx_graph import vertex
-from sphinx_graph.table.state import State as TableState
-from sphinx_graph.vertex.state import DuplicateIdError
+from sphinx_graph.vertex.state import DuplicateIdError, GraphDomain
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -56,13 +55,17 @@ def html(app: SphinxTestApp, page: str) -> str:
     return (app.outdir / f"{page}.html").read_text(encoding="utf-8")
 
 
+def table_docs(app: SphinxTestApp) -> set[str]:
+    return GraphDomain.get(app.env).graph_data.table_docs
+
+
 def test_edit_and_rebuild(build: Build) -> None:
     build({"d1": vertex_rst("A") + TABLE})
     app = build({"d1": vertex_rst("A", text="edited") + TABLE})
 
     assert "edited" in html(app, "d1")
     assert list(vertex.State.read(app.env).vertices) == ["A"]
-    assert len(TableState.read(app.env).tables) == 1
+    assert table_docs(app) == {"d1"}
 
 
 def test_delete_page(build: Build) -> None:
@@ -70,8 +73,7 @@ def test_delete_page(build: Build) -> None:
     app = build({"d2": None})
 
     assert list(vertex.State.read(app.env).vertices) == ["A"]
-    tables = TableState.read(app.env).tables.values()
-    assert [info.docname for info in tables] == ["d3"]
+    assert table_docs(app) == {"d3"}
     assert "#B" not in html(app, "d3")
 
 
@@ -136,10 +138,11 @@ def test_table_order_matches_a_fresh_build(build: Build) -> None:
 
 
 def test_second_builder_reuses_environment(build: Build) -> None:
-    build({"d1": vertex_rst("A"), "d2": vertex_rst("B", "A")})
+    build({"d1": vertex_rst("A"), "d2": vertex_rst("B", "A"), "d3": TABLE})
     app = build(buildername="text")
 
     assert "Children: B" in (app.outdir / "d1.txt").read_text(encoding="utf-8")
+    assert "| A " in (app.outdir / "d3.txt").read_text(encoding="utf-8")
 
 
 def test_warning_is_emitted_once(build: Build) -> None:
@@ -155,7 +158,7 @@ def test_parallel_tables(build: Build) -> None:
     }
     app = build(pages, parallel=2)
 
-    assert len(TableState.read(app.env).tables) == len(pages)
+    assert table_docs(app) == set(pages)
     for page in pages:
         assert all(f"#V{i}" in html(app, page) for i in range(6))
 
@@ -181,5 +184,5 @@ def test_parallel_incremental_rebuild(build: Build) -> None:
     app = build(edited, parallel=2)
 
     assert list(vertex.State.read(app.env).vertices) == [f"V{i}" for i in range(8)]
-    assert len(TableState.read(app.env).tables) == len(pages)
+    assert table_docs(app) == set(pages)
     assert all(f'href="d{i}.html#V{i}"' in html(app, "d7") for i in range(4))

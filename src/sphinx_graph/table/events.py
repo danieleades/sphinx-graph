@@ -10,9 +10,6 @@ from sphinx.errors import ConfigError
 from sphinx_graph import vertex
 from sphinx_graph.formatting import comma_separated_list
 from sphinx_graph.table.node import TableNode
-from sphinx_graph.table.state import State
-from sphinx_graph.table.state import merge as state_merge
-from sphinx_graph.table.state import purge as state_purge
 from sphinx_graph.vertex.events import relative_uris, vertex_reference
 from sphinx_graph.vertex.query import DEFAULT_QUERY, QUERIES
 
@@ -21,7 +18,8 @@ if TYPE_CHECKING:
 
     from sphinx.application import Sphinx
     from sphinx.builders import Builder
-    from sphinx.environment import BuildEnvironment
+
+    from sphinx_graph.table.info import Info
 
 __all__ = [
     "register",
@@ -54,34 +52,19 @@ def relatives(
     return (parents, children)
 
 
-def update_tables(_app: Sphinx, env: BuildEnvironment) -> list[str]:
-    """Find the documents to rewrite because the vertices have changed.
-
-    A query may use any information about any vertex, so any change to the vertices
-    affects every document which contains a table.
-    """
-    vertices = list(vertex.State.read(env).vertices.items())
-    if vertices == getattr(env, "graph_tables_vertices", []):
-        return []
-    env.graph_tables_vertices = vertices  # type: ignore[attr-defined]
-    return sorted({info.docname for info in State.read(env).tables.values()})
-
-
 def process(app: Sphinx, doctree: nodes.document, _fromdocname: str) -> None:
     """Process Vertex nodes by formatting and adding links to graph neighbours."""
     builder = app.builder
-    state = State.read(app.env)
-    vertex_state = vertex.State.read(app.env)
+    state = vertex.State.read(app.env)
     queries = QUERIES | app.config.graph_config.queries
     for node in doctree.findall(TableNode):
-        uid = node["graph_uid"]
-        info = state.tables[uid]
+        info: Info = node["info"]
         if info.query and info.query not in queries:
             msg = f"no query registered with name '{info.query}'"
             raise ConfigError(msg)
         query = queries[info.query or DEFAULT_QUERY]
-        vertices = query(vertex_state, **info.args)
-        table = build_vertex_table(builder, info.docname, vertex_state, vertices)
+        vertices = query(state, **info.args)
+        table = build_vertex_table(builder, info.docname, state, vertices)
         node.replace_self(table)
 
 
@@ -163,8 +146,4 @@ def build_vertex_table(
 
 def register(app: Sphinx) -> None:
     """Register the vertex-table lifecycle events."""
-    app.connect("env-purge-doc", state_purge)
-    app.connect("env-merge-info", state_merge)
-    # must run after the graph is updated, which happens at the default priority (500)
-    app.connect("env-updated", update_tables, priority=501)
     app.connect("doctree-resolved", process)
