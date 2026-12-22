@@ -30,7 +30,7 @@ class DuplicateIdError(DocumentError):
 
 
 @contextmanager
-def _vertices_tmp(env: BuildEnvironment) -> Generator[dict[str, Info], None, None]:
+def _vertices_tmp(env: BuildEnvironment) -> Generator[dict[str, Info]]:
     vertices: dict[str, Info] = getattr(env, "graph_vertices_tmp", {})
     try:
         yield vertices
