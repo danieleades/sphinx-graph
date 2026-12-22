@@ -13,25 +13,25 @@ classifiers = [
     "Topic :: Documentation",
     "Topic :: Documentation :: Sphinx",
     "Topic :: Utilities",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Framework :: Sphinx :: Extension",
     "Intended Audience :: Developers",
     "Intended Audience :: Manufacturing",
 ]
 
 dependencies = [
-    "rustworkx~=0.17.1",
+    "rustworkx~=0.18.1",
     "sphinx>=7,<10",
-    "toml~=0.10.2",
 ]
 
 [dependency-groups]
 dev = [
     # testing
-    "pytest~=9.0.1",
+    "pytest~=9.2.0",
     "pytest-cov~=7.1.0",
     "defusedxml~=0.7.1", # transitive dependency required by `sphinx.testing.fixtures`. See https://github.com/sphinx-doc/sphinx/issues/12339
 
@@ -40,10 +40,9 @@ dev = [
     "sphinx-rtd-theme~=3.1.0",
 
     # linting
-    "mypy~=1.20.0",
-    "pre-commit~=4.5.0",
+    "mypy~=2.5.0",
+    "pre-commit~=4.7.0",
     "types-docutils~=0.21",
-    "types-toml~=0.10.8.5",
 ]
 
 [project.urls]

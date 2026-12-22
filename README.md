@@ -32,8 +32,8 @@ Add it to your Sphinx project's `conf.py`:
 
 ```python
 extensions = [
-   # ... other extensions ...
-   "sphinx_graph",
+    # ... other extensions ...
+    "sphinx_graph",
 ]
 ```
 

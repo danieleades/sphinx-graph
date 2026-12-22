@@ -11,7 +11,7 @@ from sphinx.util import logging
 from sphinx_graph.vertex.state import DuplicateIdError
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Generator
     from uuid import UUID
 
     from sphinx.environment import BuildEnvironment
@@ -51,8 +51,10 @@ class State:
 
     @classmethod
     @contextmanager
-    def get(cls, env: BuildEnvironment) -> Iterator[State]:
+    def get(cls, env: BuildEnvironment) -> Generator[State, None, None]:
         """Get the State object for the given environment."""
         state = cls.read(env)
-        yield state
-        env.graph_tables = state.tables  # type: ignore[attr-defined]
+        try:
+            yield state
+        finally:
+            env.graph_tables = state.tables  # type: ignore[attr-defined]

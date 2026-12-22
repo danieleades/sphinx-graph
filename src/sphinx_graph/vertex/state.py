@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator, Mapping
+from collections.abc import Generator, Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from typing import TYPE_CHECKING
 
@@ -30,10 +30,12 @@ class DuplicateIdError(DocumentError):
 
 
 @contextmanager
-def _vertices_tmp(env: BuildEnvironment) -> Iterator[dict[str, Info]]:
+def _vertices_tmp(env: BuildEnvironment) -> Generator[dict[str, Info], None, None]:
     vertices: dict[str, Info] = getattr(env, "graph_vertices_tmp", {})
-    yield vertices
-    env.graph_vertices_tmp = vertices  # type: ignore[attr-defined]
+    try:
+        yield vertices
+    finally:
+        env.graph_vertices_tmp = vertices  # type: ignore[attr-defined]
 
 
 def purge(_app: Sphinx, env: BuildEnvironment, docname: str) -> None:
@@ -45,7 +47,7 @@ def purge(_app: Sphinx, env: BuildEnvironment, docname: str) -> None:
     If there are vertices left in the document, they will be added again during parsing.
     """
     with _vertices_tmp(env) as vertices:
-        vertices = {  # noqa: PLW2901
+        vertices = {  # ruff: ignore[redefined-for-or-with-target]
             uid: vert for uid, vert in vertices.items() if vert.docname != docname
         }
 

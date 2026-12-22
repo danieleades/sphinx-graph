@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from types import MappingProxyType
 from typing import TYPE_CHECKING, TypeVar
 
 from docutils import nodes
@@ -114,10 +115,12 @@ def subtle(helper: FormatHelper) -> nodes.Node:
 Formatter = Callable[[FormatHelper], nodes.Node]
 
 
-LAYOUTS: dict[str, Formatter] = {
-    "transparent": transparent,
-    "subtle": subtle,
-}
+LAYOUTS: Mapping[str, Formatter] = MappingProxyType(
+    {
+        "transparent": transparent,
+        "subtle": subtle,
+    },
+)
 
 
 def apply_formatting(
