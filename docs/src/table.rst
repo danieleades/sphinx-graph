@@ -23,7 +23,7 @@ A query is a Python function with the signature:
 
 .. code-block:: python
 
-    Callable[[sphinx_graph.vertex.State], Iterable[str]]
+    Callable[Concatenate[sphinx_graph.vertex.State, ...], Iterable[str]]
 
 :py:class:`sphinx_graph.vertex.State` provides access to all vertices and the graph of relationships between them.
 The return value is the list of vertex UIDs to display, in order.
