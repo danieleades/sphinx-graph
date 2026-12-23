@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from sphinx_graph.vertex.config import Config
 
 
-@dataclass
+@dataclass(frozen=True)
 class Info:
     """Vertex information dataclass.
 

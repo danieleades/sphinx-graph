@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import tomllib
-import uuid
 from typing import TYPE_CHECKING, ClassVar
 
 from sphinx.util import logging
@@ -12,7 +11,7 @@ from sphinx.util.docutils import SphinxDirective
 from sphinx_graph import parse
 from sphinx_graph.table.info import Info
 from sphinx_graph.table.node import TableNode
-from sphinx_graph.table.state import State
+from sphinx_graph.vertex.state import GraphDomain
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -38,19 +37,11 @@ class Directive(SphinxDirective):
 
     def run(self) -> Sequence[nodes.Node]:
         """Run the directive and return a Vertex node."""
-        uid = uuid.uuid4()
-        node = TableNode(graph_uid=uid)
+        info = Info(
+            docname=self.env.docname,
+            query=self.options.get("query"),
+            args=tomllib.loads("\n".join(self.content)),
+        )
+        GraphDomain.get(self.env).graph_data.table_docs.add(info.docname)
 
-        args = tomllib.loads("\n".join(self.content))
-
-        with State.get(self.env) as state:
-            state.insert(
-                uid,
-                Info(
-                    docname=self.env.docname,
-                    query=self.options.get("query"),
-                    args=args,
-                ),
-            )
-
-        return [node]
+        return [TableNode(info=info)]

@@ -2,23 +2,26 @@
 
 from __future__ import annotations
 
-from collections.abc import Collection, Generator, Iterable, Iterator, Mapping
-from contextlib import contextmanager
-from typing import TYPE_CHECKING
+from collections.abc import Iterable, Iterator, Mapping
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Any, ClassVar, cast
 
 import rustworkx as rx
+from sphinx.domains import Domain
 from sphinx.errors import DocumentError, SphinxError
 from sphinx.util import logging
 
 from sphinx_graph.vertex.info import Info
 
 if TYPE_CHECKING:
-    from sphinx.application import Sphinx
+    from collections.abc import Set as AbstractSet
+
     from sphinx.environment import BuildEnvironment
 
 logger = logging.getLogger(__name__)
 
 __all__ = [
+    "GraphDomain",
     "State",
 ]
 
@@ -27,105 +30,6 @@ class DuplicateIdError(DocumentError):
     """Raised when a vertex with the same ID is added to the graph twice."""
 
     category = "Document Error"
-
-
-@contextmanager
-def _vertices_tmp(env: BuildEnvironment) -> Generator[dict[str, Info], None, None]:
-    vertices: dict[str, Info] = getattr(env, "graph_vertices_tmp", {})
-    try:
-        yield vertices
-    finally:
-        env.graph_vertices_tmp = vertices  # type: ignore[attr-defined]
-
-
-def purge(_app: Sphinx, env: BuildEnvironment, docname: str) -> None:
-    """Clear out all stale vertices from the given document.
-
-    If there are vertices left in the document, they will be added again during parsing.
-    """
-    _purge_docs(env, {docname})
-
-
-def purge_outdated(_app: Sphinx, env: BuildEnvironment, docnames: list[str]) -> None:
-    """Clear out all stale vertices from the documents which are about to be read.
-
-    Serial builds otherwise purge each document immediately before reading it, so a
-    vertex which moved between two documents could clash with its own stale entry.
-    """
-    _purge_docs(env, set(docnames))
-
-
-def _purge_docs(env: BuildEnvironment, docnames: set[str]) -> None:
-    with _vertices_tmp(env) as vertices:
-        stale = [uid for uid, info in vertices.items() if info.docname in docnames]
-        for uid in stale:
-            del vertices[uid]
-
-
-def merge(
-    _app: Sphinx,
-    env: BuildEnvironment,
-    docnames: Collection[str],
-    other: BuildEnvironment,
-) -> None:
-    """Merge the vertices from multiple environments during parallel builds.
-
-    Only the vertices from 'docnames' (the documents read by the worker) are merged,
-    since the worker also starts out with a copy of the main environment's vertices.
-    """
-    with _vertices_tmp(env) as vertices, _vertices_tmp(other) as other_vertices:
-        for uid, info in other_vertices.items():
-            if info.docname not in docnames:
-                continue
-            if uid in vertices:
-                # Sphinx masks exceptions raised while merging with a KeyError, so
-                # this is reported by `build_and_check_graph` instead.
-                env.graph_duplicate_id = uid  # type: ignore[attr-defined]
-            vertices[uid] = info
-
-
-def insert_vertex(env: BuildEnvironment, uid: str, info: Info) -> None:
-    """Insert a vertex into the build environment."""
-    with _vertices_tmp(env) as vertices:
-        if uid in vertices:
-            raise _duplicate_id_error(uid)
-        vertices[uid] = info
-
-
-def _duplicate_id_error(uid: str) -> DuplicateIdError:
-    return DuplicateIdError(f"Vertex {uid} already exists.")
-
-
-def build_and_check_graph(env: BuildEnvironment) -> State:
-    """Build the graph from the collected vertices.
-
-    Also checks the graph for consistency.
-
-    Raises:
-        DuplicateIdError: If parallel workers read vertices with the same ID.
-    """
-    duplicate_id: str | None = env.__dict__.pop("graph_duplicate_id", None)
-    if duplicate_id is not None:
-        raise _duplicate_id_error(duplicate_id)
-
-    vertices: dict[str, tuple[int, Info]] = {}
-    graph: rx.PyDiGraph[str, str | None] = rx.PyDiGraph()
-
-    # sort by document, so that the order doesn't depend on which documents were re-read
-    # (or on which parallel worker finished first)
-    with _vertices_tmp(env) as vertices_tmp:
-        items = sorted(vertices_tmp.items(), key=lambda item: item[1].docname)
-
-    for uid, info in items:
-        node_id = graph.add_node(uid)
-        vertices[uid] = node_id, info
-
-    build_graph_edges(vertices, graph)
-
-    env.graph_vertices = vertices  # type: ignore[attr-defined]
-    env.graph_graph = graph  # type: ignore[attr-defined]
-
-    return State(vertices, graph)
 
 
 class State:
@@ -146,11 +50,7 @@ class State:
 
         This is a read-only view of the state. Changes will not be saved.
         """
-        vertices = getattr(env, "graph_vertices", {})
-        graph: rx.PyDiGraph[str, str | None] = getattr(
-            env, "graph_graph", rx.PyDiGraph(multigraph=False)
-        )
-        return State(vertices, graph)
+        return GraphDomain.get(env).graph_data.state
 
     @property
     def graph(self) -> rx.PyDiGraph[str, str | None]:
@@ -226,6 +126,29 @@ class NodeIds(Mapping[str, int]):
         return len(self._vertices)
 
 
+def build_and_check_graph(vertices: Iterable[tuple[str, Info]]) -> State:
+    """Build the graph from the collected vertices.
+
+    Also checks the graph for consistency.
+
+    Raises:
+        DuplicateIdError: If more than one vertex has the same ID.
+    """
+    graph: rx.PyDiGraph[str, str | None] = rx.PyDiGraph()
+
+    # sort by document, so that the order doesn't depend on which documents were re-read
+    # (or on which parallel worker finished first)
+    nodes: dict[str, tuple[int, Info]] = {}
+    for uid, info in sorted(vertices, key=lambda item: item[1].docname):
+        if uid in nodes:
+            msg = f"Vertex {uid} already exists."
+            raise DuplicateIdError(msg)
+        nodes[uid] = (graph.add_node(uid), info)
+    build_graph_edges(nodes, graph)
+
+    return State(nodes, graph)
+
+
 def build_graph_edges(
     vertices: Mapping[str, tuple[int, Info]], graph: rx.PyDiGraph[str, str | None]
 ) -> None:
@@ -271,3 +194,66 @@ def build_graph_edges(
         logger.warning(
             f"vertices must not have cyclic dependencies. cycles detected: {suffix}"
         )
+
+
+@dataclass
+class GraphData:
+    """The data which is saved between builds.
+
+    Args:
+        vertices: The UID and details of each vertex, as collected from the documents.
+            UIDs aren't checked for duplicates until the graph is built, since documents
+            may be read in any order, or in parallel
+        state: The graph, as built from the vertices once all documents were read
+        table_docs: The names of the documents which contain a vertex table
+    """
+
+    vertices: list[tuple[str, Info]] = field(default_factory=list)
+    state: State = field(default_factory=lambda: build_and_check_graph([]))
+    table_docs: set[str] = field(default_factory=set)
+
+
+class GraphDomain(Domain):
+    """The Sphinx domain which stores the graph, and keeps it up to date.
+
+    Sphinx saves the domain's data between builds, and calls `clear_doc` and
+    `merge_domaindata` as documents are read.
+    """
+
+    name = "graph"
+    label = "Graph"
+    initial_data: ClassVar[dict[str, Any]] = {"graph": GraphData()}
+
+    @classmethod
+    def get(cls, env: BuildEnvironment) -> GraphDomain:
+        """Get the domain for the given environment."""
+        return cast("GraphDomain", env.get_domain(cls.name))
+
+    @property
+    def graph_data(self) -> GraphData:
+        """The typed contents of this domain's data."""
+        graph_data: GraphData = self.data["graph"]
+        return graph_data
+
+    def clear_doc(self, docname: str) -> None:
+        """Remove everything which was read from the given document."""
+        data = self.graph_data
+        data.vertices = [
+            (uid, info) for uid, info in data.vertices if info.docname != docname
+        ]
+        data.table_docs.discard(docname)
+
+    def merge_domaindata(
+        self, docnames: AbstractSet[str], otherdata: dict[str, Any]
+    ) -> None:
+        """Merge the data from a parallel worker, which read the given documents.
+
+        The worker also starts out with a copy of the main process's data, so anything
+        from other documents is ignored.
+        """
+        data = self.graph_data
+        other: GraphData = otherdata["graph"]
+        data.vertices += [
+            (uid, info) for uid, info in other.vertices if info.docname in docnames
+        ]
+        data.table_docs |= other.table_docs & docnames

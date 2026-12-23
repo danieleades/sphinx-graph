@@ -9,10 +9,7 @@ from docutils import nodes
 from sphinx_graph.vertex import layout
 from sphinx_graph.vertex.info import Info, InfoParsed
 from sphinx_graph.vertex.node import VertexNode
-from sphinx_graph.vertex.state import State, build_and_check_graph
-from sphinx_graph.vertex.state import merge as state_merge
-from sphinx_graph.vertex.state import purge as state_purge
-from sphinx_graph.vertex.state import purge_outdated as state_purge_outdated
+from sphinx_graph.vertex.state import GraphDomain, State, build_and_check_graph
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
@@ -77,15 +74,23 @@ def update_graph(_app: Sphinx, env: BuildEnvironment) -> list[str]:
     """Build and check the graph, once all documents have been read.
 
     Returns:
-        the documents to rewrite because the links displayed by their vertices changed
+        the documents to rewrite because the links or tables they display have changed
     """
-    old_links = displayed_links(State.read(env))
-    state = build_and_check_graph(env)
-    return sorted({
-        state.vertices[uid].docname
-        for uid, links in displayed_links(state).items()
+    data = GraphDomain.get(env).graph_data
+    old = data.state
+    new = data.state = build_and_check_graph(data.vertices)
+
+    old_links = displayed_links(old)
+    outdated = {
+        new.vertices[uid].docname
+        for uid, links in displayed_links(new).items()
         if links != old_links.get(uid)
-    })
+    }
+    # a query may use any information about any vertex (including their order), so any
+    # change affects every table
+    if list(new.vertices.items()) != list(old.vertices.items()):
+        outdated |= data.table_docs
+    return sorted(outdated)
 
 
 def process(app: Sphinx, doctree: nodes.document, _fromdocname: str) -> None:
@@ -116,8 +121,5 @@ def process(app: Sphinx, doctree: nodes.document, _fromdocname: str) -> None:
 
 def register(app: Sphinx) -> None:
     """Register the vertex directive lifecycle events."""
-    app.connect("env-before-read-docs", state_purge_outdated)
-    app.connect("env-purge-doc", state_purge)
-    app.connect("env-merge-info", state_merge)
     app.connect("env-updated", update_graph)
     app.connect("doctree-resolved", process)
